@@ -118,36 +118,36 @@ export function TopBar({
   const [seasonOpen, setSeasonOpen] = useState(false);
 
   return (
-    <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex h-[76px] items-center gap-3 border-b border-[#31583D] bg-[rgba(0,0,0,.72)] px-4 backdrop-blur-xl md:px-5">
+    <header className="pointer-events-auto absolute inset-x-0 top-0 z-30 flex h-[60px] sm:h-[76px] items-center gap-2 sm:gap-3 border-b border-[#31583D] bg-[rgba(0,0,0,.72)] px-3 sm:px-4 backdrop-blur-xl md:px-5">
       {/* Brand & Farm Title */}
-      <div className="flex shrink-0 items-center gap-3">
-        <Mark size={28} />
-        <div>
-          <div className="font-display max-w-[300px] text-[16px] font-semibold leading-tight text-white md:text-[18px]">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="shrink-0"><Mark size={22} /></div>
+        <div className="min-w-0">
+          <div className="font-display max-w-[200px] sm:max-w-[300px] text-[13px] sm:text-[16px] font-semibold leading-tight text-white truncate md:text-[18px]">
             {t(`loc.name.${location.id}`)}
           </div>
-          <div className="mono mt-[3px] text-[8px] font-semibold uppercase tracking-[0.12em] text-white">
+          <div className="mono mt-[2px] sm:mt-[3px] text-[7px] sm:text-[8px] font-semibold uppercase tracking-[0.12em] text-white truncate">
             {t(`loc.grower.${location.id}`)}
           </div>
         </div>
       </div>
 
-      {/* Location Selector Dropdown */}
-      <div className="relative">
+      {/* Location Selector Dropdown - Hidden on small screens */}
+      <div className="relative hidden sm:block">
         <button
           onClick={() => {
             setLocOpen(!locOpen);
             setSeasonOpen(false);
           }}
-          className="flex items-center gap-1.5 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-2.5 py-1 text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7]"
+          className="flex items-center gap-1 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-2 py-1 text-[8px] sm:text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7]"
         >
           <span className="mono uppercase tracking-[0.18em] text-[#F97316]">📍 {t("top.locSelect")}:</span>
           <span className="font-semibold">{t(`loc.district.${location.id}`)}</span>
-          <span className="text-[7px]">▼</span>
+          <span className="text-[6px] sm:text-[7px]">▼</span>
         </button>
 
         {locOpen && (
-          <div className="absolute left-0 top-[110%] z-50 w-[240px] border border-[#22402D] bg-[#0A1B11] p-1 shadow-2xl backdrop-blur-xl">
+          <div className="absolute left-0 top-[110%] z-50 w-[200px] sm:w-[240px] border border-[#22402D] bg-[#0A1B11] p-1 shadow-2xl backdrop-blur-xl">
             {(Object.keys(LOCATIONS) as LocationId[]).map((id) => {
               const loc = LOCATIONS[id];
               const isSel = loc.id === location.id;
@@ -178,15 +178,15 @@ export function TopBar({
             setSeasonOpen(!seasonOpen);
             setLocOpen(false);
           }}
-          className="flex items-center gap-1.5 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-2.5 py-1 text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7]"
+          className="flex items-center gap-1 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-2 py-1 text-[8px] sm:text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7]"
         >
           <span className="mono uppercase tracking-[0.18em] text-[#8FA794]">{t("top.season")}:</span>
           <span className="font-semibold">{t(`season.${season}`)}</span>
-          <span className="text-[7px]">▼</span>
+          <span className="text-[6px] sm:text-[7px]">▼</span>
         </button>
 
         {seasonOpen && (
-          <div className="absolute left-0 top-[110%] z-50 w-[220px] border border-[#22402D] bg-[#0A1B11] p-1 shadow-2xl backdrop-blur-xl">
+          <div className="absolute left-0 top-[110%] z-50 w-[180px] sm:w-[220px] border border-[#22402D] bg-[#0A1B11] p-1 shadow-2xl backdrop-blur-xl">
             {(Object.keys(SEASONS) as SeasonId[]).map((sId) => {
               const s = SEASONS[sId];
               const isSel = s.id === season;
@@ -213,28 +213,28 @@ export function TopBar({
       {/* Weather toggle button */}
       <button
         onClick={onOpenWeather}
-        className="hidden items-center gap-1.5 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-2.5 py-1 text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7] md:flex"
+        className="hidden items-center gap-1 rounded-[3px] border border-[#22402D] bg-[#0C1D12] px-1.5 sm:px-2.5 py-1 text-[8px] sm:text-[9px] text-[#CFD9CD] transition-colors hover:border-[#F97316] hover:text-[#F6F2E7] lg:flex"
       >
-        <CloudSun size={12} className="text-[#F97316]" />
+        <CloudSun size={10} className="shrink-0 text-[#F97316]" />
         <span className="mono uppercase tracking-[0.16em]">{t("wx.weatherPresets")}</span>
       </button>
 
-      <div className="hidden items-center gap-1.5 border border-[#22402D] bg-[#0C1D12] px-2 py-1 xl:flex">
-        <Clock3 size={13} className="text-[#F97316]" />
-        <span className="mono text-[9px] font-semibold text-white">{formatOrchardTime(timeOfDay)}</span>
+      <div className="hidden items-center gap-1 border border-[#22402D] bg-[#0C1D12] px-1.5 sm:px-2 py-1 xl:flex">
+        <Clock3 size={11} className="shrink-0 text-[#F97316]" />
+        <span className="mono text-[8px] sm:text-[9px] font-semibold text-white">{formatOrchardTime(timeOfDay)}</span>
       </div>
 
       <div className="hidden items-center gap-1 lg:flex">
         <button
           onClick={onSpeak}
           title={t("voice.label")}
-          className="flex h-[30px] w-[30px] items-center justify-center border border-[#22402D] bg-[#0C1D12] text-white transition-colors hover:border-[#F97316] hover:text-[#F97316]"
+          className="flex h-[28px] w-[28px] items-center justify-center border border-[#22402D] bg-[#0C1D12] text-white transition-colors hover:border-[#F97316] hover:text-[#F97316]"
         >
-          <AudioLines size={15} />
+          <AudioLines size={14} className="shrink-0" />
         </button>
         <button
           onClick={() => setVoiceSlow(!voiceSlow)}
-          className="mono border border-[#22402D] bg-[#0C1D12] px-1.5 py-1 text-[8px] font-semibold text-white hover:border-[#F97316]"
+          className="mono border border-[#22402D] bg-[#0C1D12] px-1 py-1 text-[7px] sm:text-[8px] font-semibold text-white hover:border-[#F97316]"
           title={t("voice.label")}
         >
           {voiceSlow ? t("voice.slow") : t("voice.normal")}
@@ -242,13 +242,13 @@ export function TopBar({
       </div>
 
       {/* Language Toggle & Status */}
-      <div className="ml-auto flex items-center gap-3">
-        <div className="flex items-center gap-[2px] rounded-[3px] border border-[#22402D] bg-[#0C1D12] p-[2px]">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-[1px] rounded-[3px] border border-[#22402D] bg-[#0C1D12] p-[1px]">
           {(["en", "hi", "mr"] as const).map((l) => (
             <button
               key={l}
               onClick={() => setLang(l)}
-              className={`mono px-2 py-1 text-[8.5px] uppercase tracking-[0.16em] transition-colors ${
+              className={`mono px-1.5 sm:px-2 py-0.5 sm:py-1 text-[7px] sm:text-[8.5px] uppercase tracking-[0.16em] transition-colors ${
                 lang === l
                   ? "rounded-[2px] bg-[#F97316] font-semibold text-[#12261A]"
                   : "text-[#90A491] hover:text-[#E7E0CF]"
@@ -302,7 +302,9 @@ export function LeftRail({
   onOpenFarmer: () => void;
 }) {
   return (
-    <nav className="pointer-events-auto absolute bottom-[48px] left-0 top-[76px] z-30 flex w-[190px] flex-col items-center border-r border-[#31583D] bg-[rgba(0,0,0,.72)] px-3 py-3 text-white shadow-[0_12px_40px_rgba(0,0,0,.28)] backdrop-blur-xl">
+    <>
+      {/* Desktop: Left Rail */}
+      <nav className="pointer-events-auto hidden sm:flex absolute bottom-[48px] left-0 top-[60px] sm:top-[76px] z-30 flex w-[170px] sm:w-[190px] flex-col items-center border-r border-[#31583D] bg-[rgba(0,0,0,.72)] px-2 sm:px-3 py-2 sm:py-3 text-white shadow-[0_12px_40px_rgba(0,0,0,.28)] backdrop-blur-xl">
       <div className="flex w-full flex-1 flex-col gap-[5px] overflow-y-auto">
         {NAV.map((n) => {
           const active = mode === n.key;
@@ -355,10 +357,57 @@ export function LeftRail({
           title={t("status.sound")}
         >
           {muted ? <VolumeX size={15} strokeWidth={1.6} /> : <Volume2 size={15} strokeWidth={1.6} />}
-          <span className="text-[12px] font-bold">{t("status.sound")}</span>
+          <span className="text-[10px] sm:text-[12px] font-bold">{t("status.sound")}</span>
         </button>
       </div>
     </nav>
+
+    {/* Mobile: Bottom Navigation */}
+    <nav className="pointer-events-auto sm:hidden fixed bottom-0 left-0 right-0 z-30 flex justify-around border-t border-[#31583D] bg-[rgba(0,0,0,.9)] px-2 py-2 backdrop-blur-xl">
+      {NAV.slice(0, 4).map((n) => {
+        const active = mode === n.key;
+        return (
+          <button
+            key={n.key}
+            onClick={() => onNav(n.key)}
+            title={t(n.label)}
+            className={`flex flex-col items-center gap-1 rounded-[3px] px-2 py-1 transition-colors ${
+              active ? "bg-[#1B3A26]" : "hover:bg-[#12291B]"
+            }`}
+          >
+            <n.icon
+              size={18}
+              strokeWidth={1.6}
+              className={active ? "text-[#F97316]" : "text-[#8FA794] group-hover:text-[#D8E2D6]"}
+            />
+            <span className="mono text-[9px] font-bold uppercase leading-tight tracking-[0.04em] text-white">
+              {t(n.label)}
+            </span>
+          </button>
+        );
+      })}
+      <button
+        onClick={onOpenFarmer}
+        title={t("farmer.btn")}
+        className="flex flex-col items-center gap-1 rounded-[3px] px-2 py-1 transition-colors hover:bg-[#12291B]"
+      >
+        <Smartphone size={18} strokeWidth={1.8} className="text-[#8FA794]" />
+        <span className="mono text-[9px] font-bold uppercase leading-tight">
+          {t("farmer.btn")}
+        </span>
+      </button>
+      <button
+        onClick={() => setMuted(!muted)}
+        className="flex flex-col items-center gap-1 rounded-[3px] px-2 py-1 transition-colors hover:bg-[#12291B]"
+        title={t("status.sound")}
+      >
+        {muted ? <VolumeX size={16} strokeWidth={1.6} /> : <Volume2 size={16} strokeWidth={1.6} />}
+        <span className="mono text-[9px] font-bold uppercase leading-tight">
+          {t("status.sound")}
+        </span>
+      </button>
+    </nav>
+  </>
   );
 }
 
@@ -374,10 +423,10 @@ export function StatusBar({ t, mode, location }: { t: T; mode: Mode; location: F
     ["IST", "16:42:07"],
   ];
   return (
-    <footer className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex h-[48px] items-center gap-4 border-t border-[#31583D] bg-[rgba(0,0,0,.82)] px-5 backdrop-blur-xl">
-      <div className="flex items-center gap-2">
-        <span className="mono text-[8px] uppercase tracking-[0.24em] text-[#61786A]">{t("status.mode")}</span>
-        <span className="mono text-[9px] uppercase tracking-[0.16em] text-[#F97316]">{t(`mode.${mode}`)}</span>
+    <footer className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 hidden sm:flex h-[40px] sm:h-[48px] items-center gap-3 border-t border-[#31583D] bg-[rgba(0,0,0,.82)] px-3 sm:px-5 backdrop-blur-xl">
+      <div className="hidden lg:flex items-center gap-2">
+        <span className="mono text-[7px] sm:text-[8px] uppercase tracking-[0.24em] text-[#61786A]">{t("status.mode")}</span>
+        <span className="mono text-[8px] sm:text-[9px] uppercase tracking-[0.16em] text-[#F97316]">{t(`mode.${mode}`)}</span>
       </div>
       <div className="h-[11px] w-px bg-[#22402D]" />
       <div className="hidden flex-1 items-center gap-4 overflow-hidden 2xl:flex">

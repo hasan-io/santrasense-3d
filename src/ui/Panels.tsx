@@ -283,20 +283,20 @@ export function QuickActions({
     ...(onDetect ? [{ icon: Camera, label: t("qa.detect"), fn: onDetect }] : []),
   ];
   return (
-    <div className="pointer-events-auto grid w-[320px] grid-cols-2 gap-[6px]">
+    <div className="pointer-events-auto grid w-[280px] sm:w-[320px] grid-cols-2 sm:grid-cols-2 gap-[4px] sm:gap-[6px]">
       {items.map((it) => (
         <button
           key={it.label}
           onClick={it.fn}
           data-tour={it.primary ? "scan-button" : it.icon === Calendar ? "schedule-button" : it.icon === Droplets ? "irrigation-button" : "report-button"}
-          className={`group relative flex items-center gap-[8px] border px-3 py-[10px] text-left transition-all ${
+          className={`group relative flex items-center gap-[6px] sm:gap-[8px] border px-2 sm:px-3 py-[8px] sm:py-[10px] text-left transition-all ${
             it.primary
               ? "border-[#F97316] bg-[#F97316] text-[#12261A] hover:bg-[#e0670f]"
               : "border-[#22402D] bg-[#0A1B11]/88 text-[#CFD9CD] backdrop-blur-xl hover:border-[#F97316] hover:bg-[#12291B]"
           }`}
         >
-          <it.icon size={14} strokeWidth={1.8} className={it.primary ? "" : "text-[#F97316]"} />
-          <span className="text-[9.5px] font-medium leading-[1.25] tracking-[0.02em]">{it.label}</span>
+          <it.icon size={12} className={`shrink-0 sm:size-[14px] ${it.primary ? "" : "text-[#F97316]"}`} strokeWidth={1.8} />
+          <span className="text-[8px] sm:text-[9.5px] font-medium leading-[1.25] tracking-[0.02em] truncate">{it.label}</span>
         </button>
       ))}
     </div>

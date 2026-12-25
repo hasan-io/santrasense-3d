@@ -394,7 +394,7 @@ export default function App() {
       />
 
       {/* transparent interaction layer for quick actions over the 3D parcel */}
-      <div className="pointer-events-none absolute bottom-[64px] left-[206px] z-20 flex items-end gap-3">
+      <div className="pointer-events-none absolute bottom-[70px] sm:bottom-[64px] left-[170px] sm:left-[206px] z-20 flex items-end gap-2 sm:gap-3">
         <QuickActions
           t={t}
           onScan={requestScan}
@@ -403,7 +403,7 @@ export default function App() {
           onReports={() => setMode("report")}
           onDetect={openDetect}
         />
-        <div className="hidden xl:block"><WeatherWidget t={t} location={location} weather={weather} /></div>
+        <div className="hidden lg:block"><WeatherWidget t={t} location={location} weather={weather} /></div>
       </div>
 
       <AnimatePresence>
