@@ -182,27 +182,6 @@ export function playSuccessChime() {
   osc.stop(c.currentTime + 0.65);
 }
 
-export function playVoiceNoteDemo(lang: "en" | "hi" | "mr") {
-  const c = ensure();
-  if (!c) return;
-  // Synthetic warm radio tone voice beeps
-  const freqs = lang === "hi" ? [440, 554, 659, 554] : lang === "mr" ? [493, 622, 739, 493] : [523, 659, 783, 659];
-  freqs.forEach((f, idx) => {
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = f;
-    const start = c.currentTime + idx * 0.16;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(0.045, start + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start(start);
-    osc.stop(start + 0.16);
-  });
-}
-
 export function speakText(text: string, lang: "en" | "hi" | "mr", slow = false) {
   if (!("speechSynthesis" in window) || !text.trim()) return false;
   window.speechSynthesis.cancel();
@@ -214,8 +193,4 @@ export function speakText(text: string, lang: "en" | "hi" | "mr", slow = false) 
   if (voice) utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
   return true;
-}
-
-export function stopSpeech() {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
