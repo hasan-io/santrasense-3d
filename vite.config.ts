@@ -16,4 +16,10 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  build: {
+    // Exclude api directory from Vite build - it will be handled by Vercel serverless functions
+    rollupOptions: {
+      external: [/^api\/.*/],
+    },
+  },
 });
