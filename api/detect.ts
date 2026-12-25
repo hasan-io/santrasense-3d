@@ -52,7 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!HF_TOKEN) {
     return res
       .status(500)
-      .json({ error: "HUGGINGFACE_API_KEY is not configured on the server." });
+      .json({ error: "Server configuration error: HUGGINGFACE_API_KEY environment variable is not set." });
   }
 
   const body = await readBody(req).catch(() => null);
