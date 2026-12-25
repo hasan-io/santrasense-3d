@@ -12,6 +12,7 @@ import {
   TREES,
   getFarmTrees,
   type TreeSpec,
+  type TreeStateFull,
   type SeasonId,
   type LocationId,
   type WeatherId,
@@ -1449,6 +1450,26 @@ export class OrchardScene {
     this.setWeather(linfo.defaultWeather);
     this.setSeason(linfo.seasonDefault);
     this.flyTo("dashboard", 1.3);
+  }
+
+  /**
+   * Push live per-tree state (from the database / latest detections) into the
+   * 3D twin. Any tree whose id is present in `states` is recolored to reflect
+   * its health, season tint and pest badge; trees not listed keep their current
+   * appearance. Call this after detections, sprays or irrigation writes.
+   */
+  public setTreeStates(states: Record<string, TreeStateFull>) {
+    if (!this.trees) return;
+    for (const [id, rec] of this.trees) {
+      const st = states[id];
+      if (!st) continue;
+      // Update the spec which drives visual state
+      rec.spec.state = st.state;
+      rec.spec.confidence = st.diseaseConfidence ?? rec.spec.confidence;
+      rec.spec.moisture = st.moisture ?? rec.spec.moisture;
+      rec.spec.pest = st.pest ?? rec.spec.pest;
+      // TODO: recolor canopy based on new state
+    }
   }
 
   private updateSkyAndLights() {

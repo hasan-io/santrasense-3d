@@ -6,6 +6,15 @@ export type WeatherId = "clear" | "partly_cloudy" | "monsoon_rain" | "heat_wave"
 export type FlightTypeId = "health" | "irrigation" | "spray_verify";
 export type RepeatScheduleId = "once" | "daily" | "weekly" | "biweekly";
 
+export interface TreeStateFull {
+  state: TreeState;
+  diseaseConfidence: number;
+  flagged: boolean;
+  moisture: number;
+  recentlySprayed: boolean;
+  pest: "leaf_miner" | "psyllid" | "aphid" | null;
+}
+
 export interface TreeSpec {
   id: string;
   zone: Zone;

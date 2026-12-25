@@ -3,14 +3,27 @@ import { AnimatePresence, motion } from "framer-motion";
 import { OrchardScene } from "./three/OrchardScene";
 import {
   LOCATIONS,
-  SPRAY_TARGETS,
   getFarmTrees,
   type LocationId,
   type SeasonId,
   type WeatherId,
   type Zone,
+  type TreeStateFull,
 } from "./data/farm";
+import {
+  getTrees,
+  getAlerts,
+  getDetections,
+  recordSpray,
+  recordIrrigation,
+  supabaseEnabled,
+  type AlertRow,
+  type DetectionRow,
+} from "./lib/data";
+import { selectSprayTargets } from "./lib/metrics";
 import { translate, type Lang } from "./i18n";
+import { storeDetection } from "./lib/data";
+import type { MappedDetection } from "./lib/detectMapping";
 import {
   LeftRail,
   StatusBar,
@@ -36,6 +49,7 @@ import {
 } from "./ui/Panels";
 import { ReportPanel } from "./ui/Report";
 import { MapPanel } from "./ui/MapPanel";
+import { DetectPanel } from "./ui/DetectPanel";
 import { GuidedTour, TourCelebration } from "./ui/GuidedTour";
 import {
   playSuccessChime,
@@ -63,6 +77,7 @@ export default function App() {
   const [scanConfirmOpen, setScanConfirmOpen] = useState(false);
   const [irrigationConfirmZone, setIrrigationConfirmZone] = useState<Zone | null>(null);
   const [voiceSlow, setVoiceSlow] = useState(false);
+  const [detectOpen, setDetectOpen] = useState(false);
 
   const [mode, setMode] = useState<Mode>("dashboard");
   const [scanned, setScanned] = useState(0);
@@ -85,7 +100,11 @@ export default function App() {
   mutedRef.current = muted;
 
   const location = LOCATIONS[locationId];
-  const trees = useMemo(() => getFarmTrees(locationId), [locationId]);
+  const [trees, setTrees] = useState(() => getFarmTrees(locationId));
+  const [alerts, setAlerts] = useState<AlertRow[]>([]);
+  const [detections, setDetections] = useState<DetectionRow[]>([]);
+  const treesRef = useRef(trees);
+  treesRef.current = trees;
   const t = useMemo(() => (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
   const tRef = useRef(t);
   tRef.current = t;
@@ -157,12 +176,53 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  /* ---------- load trees/alerts/detections from Supabase ---------- */
+  useEffect(() => {
+    async function loadData() {
+      const [treesData, alertsData, detectionsData] = await Promise.all([
+        getTrees(locationId),
+        getAlerts(locationId),
+        getDetections(locationId),
+      ]);
+      if (treesData.length > 0) {
+        setTrees(treesData);
+      }
+      setAlerts(alertsData);
+      setDetections(detectionsData);
+    }
+    if (supabaseEnabled) {
+      loadData();
+    }
+  }, [locationId]);
+
+  /* ---------- sync tree states to scene ---------- */
+  const syncTreeStates = useCallback(() => {
+    if (!sceneRef.current || !trees) return;
+    const states: Record<string, TreeStateFull> = {};
+    for (const tree of trees) {
+      states[tree.id] = {
+        state: tree.state,
+        diseaseConfidence: tree.confidence ?? 0,
+        flagged: false,
+        moisture: tree.moisture ?? 100,
+        recentlySprayed: false,
+        pest: tree.pest ?? null,
+      };
+    }
+    sceneRef.current.setTreeStates(states);
+  }, [trees]);
+
+  useEffect(() => {
+    syncTreeStates();
+  }, [syncTreeStates]);
+
   /* ---------- sync selected farm, bahar, weather and cycle ---------- */
   useEffect(() => {
     sceneRef.current?.setLocation(locationId);
     const profile = LOCATIONS[locationId];
     setSeason(profile.seasonDefault);
     setWeather(profile.defaultWeather);
+    setScanTotal(profile.treeCount);
   }, [locationId]);
 
   useEffect(() => sceneRef.current?.setSeason(season), [season]);
@@ -200,7 +260,6 @@ export default function App() {
     setScanConfirmOpen(false);
     setMode("scanning");
     setScanned(0);
-    setScanTotal(location.treeCount);
     setScanDone(false);
     setGenerating(false);
     sceneRef.current?.startScan();
@@ -213,21 +272,61 @@ export default function App() {
     setSprayModal(true);
   };
 
-  const approveSpray = () => {
-    setSprayModal(false);
-    setMode("spray");
-    window.setTimeout(() => {
-      sceneRef.current?.startSpray(SPRAY_TARGETS);
-      if (!mutedRef.current) startDrone();
-    }, 800);
+  const openDetect = () => {
+    setDetectOpen(true);
   };
 
-  const startIrrigation = () => {
+  const handleDetection = async (detection: MappedDetection) => {
+    // Store detection in DB if enabled
+    if (supabaseEnabled && locationId) {
+      try {
+        const treeId = `detect-${Date.now()}`; // For manual uploads, create a synthetic tree ID
+        await storeDetection({
+          slug: locationId,
+          treeId,
+          appClass: detection.appClass,
+          confidence: detection.confidence,
+          imagePath: null,
+          raw: detection.raw,
+        });
+        // Refresh detections
+        const updatedDetections = await getDetections(locationId);
+        setDetections(updatedDetections);
+        showToast(tRef.current("detect.saved"), "#5FBF74");
+      } catch (err) {
+        console.error("Failed to store detection:", err);
+        showToast(tRef.current("detect.saveError"), "#B23C2C");
+      }
+    }
+  };
+
+  const approveSpray = async () => {
+    setSprayModal(false);
+    setMode("spray");
+    const targetSpecs = selectSprayTargets(trees);
+    const targetIds = targetSpecs.map((t) => t.id);
+    if (!mutedRef.current) startDrone();
+    sceneRef.current?.startSpray(targetIds);
+    if (supabaseEnabled && targetIds.length > 0) {
+      await recordSpray({ slug: locationId, targetTreeIds: targetIds });
+      // Refresh detections after spray
+      const updatedDetections = await getDetections(locationId);
+      setDetections(updatedDetections);
+      // Refresh trees to get updated states
+      const updatedTrees = await getTrees(locationId);
+      if (updatedTrees.length > 0) setTrees(updatedTrees);
+    }
+  };
+
+  const startIrrigation = async (zone: Zone) => {
     setIrrigationConfirmZone(null);
     setMode("irrigation");
     setIrrigating(true);
     sceneRef.current?.irrigate();
     if (!mutedRef.current) startWater();
+    if (supabaseEnabled) {
+      await recordIrrigation({ slug: locationId, zone, durationMin: 30 });
+    }
     window.setTimeout(() => {
       setIrrigating(false);
       stopWater();
@@ -302,6 +401,7 @@ export default function App() {
           onSchedule={() => setMode("schedule")}
           onIrrigation={openIrrigation}
           onReports={() => setMode("report")}
+          onDetect={openDetect}
         />
         <div className="hidden xl:block"><WeatherWidget t={t} location={location} weather={weather} /></div>
       </div>
@@ -337,7 +437,7 @@ export default function App() {
           >
             {mode === "dashboard" && <DashboardPanel t={t} location={location} trees={trees} onSpray={openSprayModal} onNav={(nextMode) => nextMode === "irrigation" ? openIrrigation() : setMode(nextMode)} />}
             {mode === "schedule" && <ScheduleFlightPanel t={t} onClose={() => setMode("dashboard")} onLaunchScheduled={skipToScheduledFlight} />}
-            {mode === "report" && <ReportPanel t={t} location={location} trees={trees} onApproveSpray={openSprayModal} onIrrigate={openIrrigation} onMap={() => setMode("map")} onClose={() => setMode("dashboard")} onSpeak={speak} onShare={() => window.open(`https://wa.me/?text=${encodeURIComponent(t("alerts.urgent.desc"))}`, "_blank", "noopener,noreferrer")} />}
+            {mode === "report" && <ReportPanel t={t} location={location} trees={trees} detections={detections} alerts={alerts} onApproveSpray={openSprayModal} onIrrigate={openIrrigation} onMap={() => setMode("map")} onClose={() => setMode("dashboard")} onSpeak={speak} onShare={() => window.open(`https://wa.me/?text=${encodeURIComponent(t("alerts.urgent.desc"))}`, "_blank", "noopener,noreferrer")} />}
             {mode === "map" && <MapPanel t={t} selected={selectedTree} onSelect={setSelectedTree} onBack={() => setMode("dashboard")} trees={trees} location={location} onSpeak={speak} />}
             {mode === "irrigation" && <IrrigationPanel t={t} irrigating={irrigating} location={location} trees={trees} onIrrigate={(zone) => setIrrigationConfirmZone(zone)} onSchedule={scheduleIrrigation} />}
             {mode === "alerts" && <AlertsPanel t={t} onClose={() => setMode("dashboard")} onApprove={openSprayModal} onScheduleIrrigation={scheduleIrrigation} onViewReport={() => setMode("report")} onSpeak={speak} />}
@@ -359,6 +459,8 @@ export default function App() {
       </AnimatePresence>
 
       <AnimatePresence>{sprayModal && <SprayModal t={t} onCancel={() => setSprayModal(false)} onApprove={approveSpray} />}</AnimatePresence>
+
+      <AnimatePresence>{detectOpen && <DetectPanel t={t} onClose={() => setDetectOpen(false)} onDetected={handleDetection} />}</AnimatePresence>
 
       <AnimatePresence>
         {farmerModalOpen && <FarmerModal t={t} lang={lang} setLang={setLang} location={location} onClose={() => setFarmerModalOpen(false)} onApproveSpray={openSprayModal} onIrrigate={() => { setFarmerModalOpen(false); setIrrigationConfirmZone("B"); }} onSaved={() => showToast(tRef.current("farmer.saved"), "#5FBF74")} />}

@@ -266,18 +266,21 @@ export function QuickActions({
   onIrrigation,
   onReports,
   onSchedule,
+  onDetect,
 }: {
   t: T;
   onScan: () => void;
   onIrrigation: () => void;
   onReports: () => void;
   onSchedule: () => void;
+  onDetect?: () => void;
 }) {
   const items = [
     { icon: Plane, label: t("qa.scan"), fn: onScan, primary: true },
     { icon: Calendar, label: t("qa.schedule"), fn: onSchedule },
     { icon: Droplets, label: t("qa.irrigation"), fn: onIrrigation },
     { icon: FileText, label: t("qa.reports"), fn: onReports },
+    ...(onDetect ? [{ icon: Camera, label: t("qa.detect"), fn: onDetect }] : []),
   ];
   return (
     <div className="pointer-events-auto grid w-[320px] grid-cols-2 gap-[6px]">
@@ -763,7 +766,7 @@ export function IrrigationConfirmModal({
   t: T;
   zone: Zone;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: (zone: Zone) => void;
 }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
@@ -772,7 +775,7 @@ export function IrrigationConfirmModal({
         <p className="mt-4 text-[17px] leading-relaxed">{t("irr.confirm.text", { zone: `${t("map.zone")} ${zone}` })}</p>
         <div className="mt-6 flex gap-3">
           <button onClick={onCancel} className="flex-1 border border-[#3B5A45] px-4 py-3 text-[15px] font-semibold text-white">{t("irr.cancel")}</button>
-          <button onClick={onConfirm} className="flex-1 bg-[#F97316] px-4 py-3 text-[15px] font-bold text-[#08150D]">✅ {t("irr.start")}</button>
+          <button onClick={() => onConfirm(zone)} className="flex-1 bg-[#F97316] px-4 py-3 text-[15px] font-bold text-[#08150D]">✅ {t("irr.start")}</button>
         </div>
       </motion.div>
     </div>
@@ -842,7 +845,7 @@ export function AlertsPanel({
         {visibleItems.length === 0 && <div className="py-8 text-center text-[16px] font-semibold text-white">No active alerts in this filter.</div>}
       </div>
       <div className="mt-auto border-t border-[#22402D] px-5 py-4 text-[13px] font-semibold text-white">
-        SantraSense advisory channel · WhatsApp Business API
+        {t("alerts.channel")}
       </div>
     </PanelShell>
   );
