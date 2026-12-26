@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { jsPDF } from "jspdf";
 import {
   AlertTriangle,
   Bug,
@@ -24,6 +23,8 @@ import {
   type FarmLocation,
   type Zone,
 } from "../data/farm";
+import { type AlertRow, type DetectionRow } from "../lib/data";
+import { generateReportPdf, type ReportInput } from "../lib/report";
 import fruitMacro from "../../public/images/fruit-macro.jpg";
 
 type T = (k: string, vars?: Record<string, string | number>) => string;
@@ -284,146 +285,12 @@ function EvidenceModal({
   );
 }
 
-async function evidenceDataUrl(path: string, bbox: EvidenceCardData["bbox"], color: string) {
-  try {
-    const response = await fetch(new URL(`/${path}`, window.location.origin));
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const image = new Image();
-    image.src = url;
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Evidence image could not be decoded"));
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = 960;
-    canvas.height = 620;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = `${color}32`;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 7;
-    ctx.setLineDash([12, 8]);
-    ctx.fillRect((bbox.x / 100) * canvas.width, (bbox.y / 100) * canvas.height, (bbox.w / 100) * canvas.width, (bbox.h / 100) * canvas.height);
-    ctx.strokeRect((bbox.x / 100) * canvas.width, (bbox.y / 100) * canvas.height, (bbox.w / 100) * canvas.width, (bbox.h / 100) * canvas.height);
-    ctx.setLineDash([]);
-    URL.revokeObjectURL(url);
-    return canvas.toDataURL("image/jpeg", 0.9);
-  } catch {
-    return null;
-  }
-}
-
-async function buildPdf(t: T, location: FarmLocation, trees: TreeSpec[]) {
-  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const pageW = pdf.internal.pageSize.getWidth();
-  const pageH = pdf.internal.pageSize.getHeight();
-  const margin = 15;
-  let y = 18;
-  const addHeading = (text: string) => {
-    if (y > pageH - 26) { pdf.addPage(); y = 18; }
-    pdf.setTextColor(20, 48, 31);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(15);
-    pdf.text(text, margin, y);
-    y += 8;
-    pdf.setDrawColor(61, 115, 75);
-    pdf.setLineWidth(0.45);
-    pdf.line(margin, y, pageW - margin, y);
-    y += 6;
-  };
-  const addWrapped = (text: string, size = 9, indent = 0) => {
-    pdf.setTextColor(45, 58, 44);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(size);
-    const lines = pdf.splitTextToSize(text, pageW - margin * 2 - indent);
-    if (y + lines.length * 4.8 > pageH - 15) { pdf.addPage(); y = 18; }
-    pdf.text(lines, margin + indent, y);
-    y += lines.length * 4.8 + 2;
-  };
-
-  pdf.setFillColor(11, 31, 20);
-  pdf.rect(0, 0, pageW, 42, "F");
-  pdf.setTextColor(249, 115, 22);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(11);
-  pdf.text("SantraSense · AI Orchard Intelligence", margin, 14);
-  pdf.setTextColor(255, 255, 255);
-  pdf.setFontSize(21);
-  pdf.text(t("report.title"), margin, 25);
-  pdf.setFontSize(9);
-  pdf.setFont("helvetica", "normal");
-  pdf.text(t(`loc.name.${location.id}`), margin, 34);
-  y = 51;
-
-  addWrapped(`${t("report.id")}: SSR-${location.id.toUpperCase()}-2026-0842    ${t("report.gps")}: ${location.coords}`, 9);
-  addWrapped(`${t("report.droneModel")}: AeroSpec-4 T40    ${t("report.flight")}: 8.3 min    ${t("report.covered")}: ${trees.length} trees`, 9);
-  addWrapped(`${t("report.date")}: ${new Date().toLocaleString()}    ${t("report.score")}: 67 / 100`, 9);
-
-  addHeading(t("report.zoneWise"));
-  pdf.setFillColor(226, 234, 221);
-  pdf.rect(margin, y - 4, pageW - margin * 2, 7, "F");
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(9);
-  pdf.setTextColor(28, 54, 34);
-  pdf.text(t("report.col.zone"), margin + 2, y);
-  pdf.text(t("report.col.trees"), margin + 35, y);
-  pdf.text(t("report.col.status"), margin + 92, y);
-  pdf.text(t("report.col.issue"), margin + 130, y);
-  y += 7;
-  for (const z of ["A", "B", "C", "D"] as Zone[]) {
-    const group = trees.filter((tree) => tree.zone === z);
-    const diseased = group.filter((tree) => tree.state === "disease").length;
-    const stressed = group.filter((tree) => tree.state === "stress").length;
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(9);
-    pdf.setTextColor(37, 49, 38);
-    pdf.text(`${t("map.zone")} ${z}`, margin + 2, y);
-    pdf.text(`${group.length} trees`, margin + 35, y);
-    pdf.text(diseased ? t("report.critical") : stressed ? t("dash.monitor") : t("report.good"), margin + 92, y);
-    pdf.text(diseased ? t("report.d1") : stressed ? t("dash.issue.water") : t("dash.issue.none"), margin + 130, y);
-    y += 7;
-  }
-
-  addHeading(t("report.detections"));
-  addWrapped(`• ${t("report.d1")}: ${t("report.d1v")} (${t("report.d1c")})`);
-  addWrapped(`• ${t("report.d2")}: ${t("report.d2v")} (${t("report.d2c")})`);
-  addWrapped(`• ${t("report.d3")}: ${t("report.d3v")} — ${t("report.d3c")}`);
-  addWrapped(`• ${t("report.d4")}: ${t("report.d4v")}`);
-
-  addHeading(t("report.evidence"));
-  for (let i = 0; i < EVIDENCE_IMAGES.length; i++) {
-    const evidence = EVIDENCE_IMAGES[i];
-    const img = await evidenceDataUrl(evidence.image, evidence.bbox, evidence.overlayColor);
-    if (y > pageH - 69) { pdf.addPage(); y = 18; }
-    if (img) {
-      pdf.addImage(img, "JPEG", margin, y, 84, 49, undefined, "FAST");
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(11);
-      pdf.setTextColor(26, 53, 34);
-      pdf.text(`${evidence.title} — ${evidence.confidence}% ${t("report.evidence.confidence")}`, margin + 90, y + 7, { maxWidth: 86 });
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(55, 68, 53);
-      pdf.text(pdf.splitTextToSize(`${t("map.tree")} ${evidence.treeId} · ${evidence.issue}`, 86), margin + 90, y + 19);
-      pdf.text(pdf.splitTextToSize(evidence.note, 86), margin + 90, y + 31);
-    } else {
-      addWrapped(`${evidence.title} — ${evidence.confidence}% ${t("report.evidence.confidence")}: ${evidence.note}`);
-    }
-    y += 56;
-  }
-
-  addHeading(t("report.recs"));
-  for (const key of ["report.rec1", "report.rec2", "report.rec3", "report.rec4"]) addWrapped(`• ${t(key)}`, 9);
-  pdf.save(`SantraSense_${location.id}_Health_Report.pdf`);
-}
-
 export function ReportPanel({
   t,
   location,
   trees,
+  detections,
+  alerts,
   onApproveSpray,
   onIrrigate,
   onMap,
@@ -434,6 +301,8 @@ export function ReportPanel({
   t: T;
   location: FarmLocation;
   trees: TreeSpec[];
+  detections: DetectionRow[];
+  alerts: AlertRow[];
   onApproveSpray: () => void;
   onIrrigate: () => void;
   onMap: () => void;
@@ -461,7 +330,21 @@ export function ReportPanel({
   const downloadPdf = async () => {
     setPdfBusy(true);
     try {
-      await buildPdf(t, location, trees);
+      const reportInput: ReportInput = {
+        reportId: `SSR-${location.id.toUpperCase()}-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}`,
+        farmName: t(`loc.name.${location.id}`),
+        grower: t("report.grower", { loc: location.id }),
+        coords: location.coords,
+        generatedAt: new Date().toLocaleString(),
+        trees,
+        detections,
+        alerts,
+        images: [],
+        chemicalSavedMl: 0,
+        waterSavedL: 0,
+      };
+      const pdf = generateReportPdf(reportInput);
+      pdf.save(`santrasense-report-${location.id}-${Date.now()}.pdf`);
       setPdfReady(true);
       window.setTimeout(() => setPdfReady(false), 4000);
     } finally {
@@ -503,7 +386,7 @@ export function ReportPanel({
         <div className="flex items-center gap-1.5">
           <Plane size={11} className="text-[#2563EB]" />
           <span className="mono text-[7.5px] uppercase tracking-[0.2em] text-[#8A7B5D]">{t("report.droneModel")}:</span>
-          <span className="mono text-[11px] text-[#2C3F30]">AeroSpec-4 T40</span>
+          <span className="mono text-[11px] text-[#2C3F30]">{t("report.droneModelVal")}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="mono text-[7.5px] uppercase tracking-[0.2em] text-[#8A7B5D]">{t("report.flight")}:</span>
