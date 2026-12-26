@@ -295,10 +295,6 @@ Open **http://localhost:5173** in your browser.
 
 Pull requests are welcome. Please open an issue first for major changes.
 
-## 📝 License
-
-MIT License.
-
 ---
 
 <div align="center">
